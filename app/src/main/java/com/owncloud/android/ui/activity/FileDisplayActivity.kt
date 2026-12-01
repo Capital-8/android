@@ -2129,7 +2129,7 @@ class FileDisplayActivity :
 
     private fun updateFileListAfterRemoval(fragment: OCFileListFragment, removedFile: OCFile, onlyLocalCopy: Boolean) {
         val adapter = fragment.adapter ?: return
-        if (onlyLocalCopy) {
+        if (onlyLocalCopy && !MainApp.isOnlyOnDevice) {
             adapter.notifyItemChanged(removedFile)
             return
         }
