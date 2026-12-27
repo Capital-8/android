@@ -20,6 +20,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.Clock
+import com.nextcloud.client.network.SupportedNetworkTransports
 import com.nextcloud.utils.extensions.toByteArray
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.flow.emptyFlow
@@ -62,6 +63,7 @@ import java.util.concurrent.TimeoutException
 @Suite.SuiteClasses(
     BackgroundJobManagerTest.Manager::class,
     BackgroundJobManagerTest.ContentObserver::class,
+    BackgroundJobManagerTest.PeriodicAutoUpload::class,
     BackgroundJobManagerTest.PeriodicContactsBackup::class,
     BackgroundJobManagerTest.ImmediateContactsBackup::class,
     BackgroundJobManagerTest.ImmediateContactsImport::class,
@@ -222,6 +224,26 @@ class BackgroundJobManagerTest {
         @Test
         fun job_request_has_mandatory_tags() {
             assertHasRequiredTags(request.tags, BackgroundJobManagerImpl.JOB_CONTENT_OBSERVER)
+        }
+    }
+
+    class PeriodicAutoUpload : Fixture() {
+
+        @Test
+        fun rescan_accepts_the_same_networks_as_the_upload_and_updates_existing_work() {
+            val requestCaptor: KArgumentCaptor<PeriodicWorkRequest> = argumentCaptor()
+
+            backgroundJobManager.schedulePeriodicAutoUpload()
+
+            verify(workManager).enqueueUniquePeriodicWork(
+                eq(BackgroundJobManagerImpl.JOB_PERIODIC_FILES_SYNC),
+                eq(ExistingPeriodicWorkPolicy.UPDATE),
+                requestCaptor.capture()
+            )
+            assertEquals(
+                SupportedNetworkTransports.getConstraints(),
+                requestCaptor.firstValue.workSpec.constraints
+            )
         }
     }
 
